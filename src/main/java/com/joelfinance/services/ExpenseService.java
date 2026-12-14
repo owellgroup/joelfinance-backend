@@ -27,6 +27,8 @@ import com.joelfinance.repositories.ExpenseTransactionRepository;
 import com.joelfinance.utilities.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -144,7 +146,7 @@ public class ExpenseService {
             schedule.setDayOfWeek(request.dayOfWeek() == null ? request.paymentDate().getDayOfWeek().getValue() : request.dayOfWeek());
             schedule.setIntervalDays(request.intervalDays());
             schedule = scheduleRepository.save(schedule);
-            recurrenceService.generateExpense(schedule, LocalDate.now().plusMonths(6));
+            generateExpenseLater(schedule.getId());
         } else {
             ExpenseTransaction tx = new ExpenseTransaction();
             tx.setUser(user);
@@ -206,7 +208,7 @@ public class ExpenseService {
             }
             if (status == ScheduleStatus.ACTIVE) {
                 expense.setActive(true);
-                recurrenceService.generateExpense(schedule, LocalDate.now().plusMonths(6));
+                generateExpenseLater(schedule.getId());
             }
         }
         auditService.log(user, "UPDATE", "EXPENSE", expense.getId(), expense.getName());
@@ -287,6 +289,22 @@ public class ExpenseService {
         });
     }
 
+    private void generateExpenseLater(UUID scheduleId) {
+        if (scheduleId == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    recurrenceService.generateExpenseById(scheduleId);
+                }
+            });
+        } else {
+            recurrenceService.generateExpenseById(scheduleId);
+        }
+    }
+
     private Expense owned(UserEntity user, UUID id) {
         return expenseRepository.findByIdAndUser_Id(id, user.getId())
                 .orElseThrow(() -> ApiException.notFound("Expense not found"));
@@ -340,6 +358,25 @@ public class ExpenseService {
     private CategoryView categoryView(ExpenseCategory category) {
         return new CategoryView(category.getId(), category.getName(), category.getIcon(), category.getColor(),
                 category.isSystemCategory(), category.isActive());
+    }
+
+    @Transactional
+    public void seedDefaults(UserEntity user) {
+        if (categoryRepository.countByUser_Id(user.getId()) > 0) {
+            return;
+        }
+        int order = 0;
+        for (String[] category : DEFAULT_CATEGORIES) {
+            ExpenseCategory entity = new ExpenseCategory();
+            entity.setUser(user);
+            entity.setName(category[0]);
+            entity.setIcon(category[1]);
+            entity.setColor(category[2]);
+            entity.setSystemCategory(true);
+            entity.setActive(true);
+            entity.setSortOrder(order++);
+            categoryRepository.save(entity);
+        }
     }
 
     public static final List<String[]> DEFAULT_CATEGORIES = List.of(

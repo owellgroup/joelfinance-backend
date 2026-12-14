@@ -21,6 +21,8 @@ import com.joelfinance.repositories.IncomeTransactionRepository;
 import com.joelfinance.utilities.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -63,7 +65,7 @@ public class IncomeService {
         source = sourceRepository.save(source);
         IncomeSchedule schedule = scheduleFrom(source, request);
         schedule = scheduleRepository.save(schedule);
-        recurrenceService.generateIncome(schedule, LocalDate.now().plusMonths(6));
+        generateIncomeLater(schedule.getId());
         auditService.log(user, "CREATE", "INCOME_SOURCE", source.getId(), source.getName());
         return toView(source, schedule);
     }
@@ -118,7 +120,7 @@ public class IncomeService {
             }
             if (status == ScheduleStatus.ACTIVE) {
                 source.setActive(true);
-                recurrenceService.generateIncome(schedule, LocalDate.now().plusMonths(6));
+                generateIncomeLater(schedule.getId());
             }
         }
         auditService.log(user, "UPDATE", "INCOME_SOURCE", source.getId(), source.getName());
@@ -199,6 +201,22 @@ public class IncomeService {
                 .filter(item -> item.getStatus() != ScheduleStatus.TERMINATED)
                 .max(Comparator.comparing(IncomeSchedule::getStartDate))
                 .orElse(null);
+    }
+
+    private void generateIncomeLater(UUID scheduleId) {
+        if (scheduleId == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    recurrenceService.generateIncomeById(scheduleId);
+                }
+            });
+        } else {
+            recurrenceService.generateIncomeById(scheduleId);
+        }
     }
 
     private IncomeSchedule scheduleFrom(IncomeSource source, IncomeCreateRequest request) {

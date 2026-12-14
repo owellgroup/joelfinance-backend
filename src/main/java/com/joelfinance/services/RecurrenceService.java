@@ -21,11 +21,13 @@ import com.joelfinance.utilities.Money;
 import com.joelfinance.utilities.RecurrenceUtil;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class RecurrenceService {
@@ -77,6 +79,16 @@ public class RecurrenceService {
         }
         ensurePocketAllocations(today, through);
         remind(today);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void generateIncomeById(UUID scheduleId) {
+        incomeScheduleRepository.findById(scheduleId).ifPresent(schedule -> generateIncome(schedule, LocalDate.now().plusMonths(6)));
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void generateExpenseById(UUID scheduleId) {
+        expenseScheduleRepository.findById(scheduleId).ifPresent(schedule -> generateExpense(schedule, LocalDate.now().plusMonths(6)));
     }
 
     public void generateIncome(IncomeSchedule schedule, LocalDate through) {
