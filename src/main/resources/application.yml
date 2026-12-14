@@ -1,0 +1,68 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: joelfinance
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:joelfinance}?sslmode=${DB_SSLMODE:disable}
+    username: ${DB_USERNAME:joelfinance}
+    password: ${DB_PASSWORD:joelfinance}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: joelfinance
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    schemas: joelfinance
+    default-schema: joelfinance
+    create-schemas: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 22MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-this-secret-key-32b}
+    expiration-ms: ${JWT_EXPIRATION:900000}
+    refresh-days: ${JWT_REFRESH_DAYS:365}
+  admin:
+    email: ${ADMIN_EMAIL:joel@wayaspot.com}
+    initial-password: ${ADMIN_INITIAL_PASSWORD:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
+  cookie:
+    secure: ${COOKIE_SECURE:false}
+    same-site: ${COOKIE_SAME_SITE:Lax}
+  storage:
+    dir: ${STORAGE_DIR:data/uploads}
+    max-bytes: ${STORAGE_MAX_BYTES:20971520}
+
+logging:
+  level:
+    root: INFO
+    com.joelfinance: INFO
+    org.hibernate.SQL: WARN
