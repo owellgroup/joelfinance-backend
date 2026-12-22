@@ -87,7 +87,9 @@ public class ReportService {
                 .map(row -> List.of(DATE.format(row.date()), row.description(), money(row.currency(), row.income()), row.status()))
                 .toList();
         return new ReportTable("Income report", currency(user), List.of("Date", "Description", "Amount", "Status"), rows,
-                List.of("", "Total", money(currency(user), page.totalIncome()), ""));
+                List.of("", "Total", money(currency(user), page.totalIncome()), ""),
+                page.items().stream().map(row -> row.id().toString()).toList(),
+                page.items().stream().map(row -> "INCOME").toList());
     }
 
     private ReportTable expenses(UserEntity user, DateRanges range, String key) {
@@ -97,7 +99,9 @@ public class ReportService {
                 .toList();
         String title = "yearly-expense".equals(key) ? "Expense report" : "Expense report";
         return new ReportTable(title, currency(user), List.of("Date", "Description", "Category", "Amount", "Status"), rows,
-                List.of("", "", "Total", money(currency(user), page.totalExpense()), ""));
+                List.of("", "", "Total", money(currency(user), page.totalExpense()), ""),
+                page.items().stream().map(row -> row.id().toString()).toList(),
+                page.items().stream().map(row -> "EXPENSE").toList());
     }
 
     private ReportTable cashFlow(UserEntity user, DateRanges range) {
@@ -128,18 +132,32 @@ public class ReportService {
         YearMonth month = YearMonth.from(range.to());
         PocketView pocket = pocketMoneyService.overview(user, month.getYear(), month.getMonthValue());
         List<List<String>> rows = new ArrayList<>();
+        List<String> rowIds = new ArrayList<>();
+        List<String> rowKinds = new ArrayList<>();
         rows.add(List.of("Allocation", money(pocket.currency(), pocket.allocated())));
         rows.add(List.of("Spent", money(pocket.currency(), pocket.spent())));
         rows.add(List.of("Remaining", money(pocket.currency(), pocket.remaining())));
-        pocket.transactions().forEach(tx -> rows.add(List.of(DATE.format(tx.date()) + " " + tx.description(), money(pocket.currency(), tx.amount()))));
-        return new ReportTable("Pocket money report", pocket.currency(), List.of("Item", "Amount"), rows, List.of());
+        rowIds.add("");
+        rowIds.add("");
+        rowIds.add("");
+        rowKinds.add("");
+        rowKinds.add("");
+        rowKinds.add("");
+        pocket.transactions().forEach(tx -> {
+            rows.add(List.of(DATE.format(tx.date()) + " " + tx.description(), money(pocket.currency(), tx.amount())));
+            rowIds.add(tx.id().toString());
+            rowKinds.add("POCKET");
+        });
+        return new ReportTable("Pocket money report", pocket.currency(), List.of("Item", "Amount"), rows, List.of(), rowIds, rowKinds);
     }
 
     private ReportTable savings(UserEntity user) {
         List<GoalView> goals = savingsService.list(user);
         return new ReportTable("Savings report", currency(user), List.of("Goal", "Target", "Confirmed", "Pending", "Progress"),
                 goals.stream().map(goal -> List.of(goal.name(), money(goal.currency(), goal.targetAmount()), money(goal.currency(), goal.confirmedAmount()),
-                        money(goal.currency(), goal.pendingAmount()), goal.progressPercent().toPlainString() + "%")).toList(), List.of());
+                        money(goal.currency(), goal.pendingAmount()), goal.progressPercent().toPlainString() + "%")).toList(), List.of(),
+                goals.stream().map(goal -> goal.id().toString()).toList(),
+                goals.stream().map(goal -> "GOAL").toList());
     }
 
     private ReportTable journal(List<JournalView> journals, String currency) {
@@ -147,14 +165,18 @@ public class ReportService {
                 List.of("Date", "Opening", "Profit", "Loss", "Fees", "Net", "Closing", "Target", "Status"),
                 journals.stream().map(row -> List.of(DATE.format(row.date()), money(currency, row.openingBalance()), money(currency, row.profit()),
                         money(currency, row.loss()), money(currency, row.fees()), money(currency, row.netResult()), money(currency, row.closingBalance()),
-                        money(currency, row.dailyTarget()), row.targetStatus())).toList(), List.of());
+                        money(currency, row.dailyTarget()), row.targetStatus())).toList(), List.of(),
+                journals.stream().map(row -> row.id().toString()).toList(),
+                journals.stream().map(row -> "JOURNAL").toList());
     }
 
     private ReportTable performance(List<JournalView> journals, String currency, String key) {
         return new ReportTable(key.substring(0, 1).toUpperCase(Locale.ROOT) + key.substring(1) + " performance", currency,
                 List.of("Date", "Net result", "Closing balance", "Status"),
                 journals.stream().map(row -> List.of(DATE.format(row.date()), money(currency, row.netResult()), money(currency, row.closingBalance()), row.targetStatus())).toList(),
-                List.of());
+                List.of(),
+                journals.stream().map(row -> row.id().toString()).toList(),
+                journals.stream().map(row -> "JOURNAL").toList());
     }
 
     private ReportTable growth(com.joelfinance.dto.Contracts.ForexOverview overview) {

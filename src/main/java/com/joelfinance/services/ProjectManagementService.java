@@ -293,6 +293,8 @@ public class ProjectManagementService {
         List<PmTask> all = tasks.all(user);
         List<PmExpense> expenses = expenseRepository.findByProject_User_Id(user.getId());
         List<List<String>> rows = new ArrayList<>();
+        List<String> rowIds = new ArrayList<>();
+        List<String> rowKinds = new ArrayList<>();
         for (PmProject project : projectRepository.findByUser_IdOrderByUpdatedAtDesc(user.getId())) {
             if (projectId != null && !project.getId().equals(projectId)) {
                 continue;
@@ -308,8 +310,10 @@ public class ProjectManagementService {
                     project.getEstimatedBudget().toPlainString(),
                     spent(project, expenses).toPlainString()
             ));
+            rowIds.add(project.getId().toString());
+            rowKinds.add("PROJECT");
         }
-        return new ReportTable("Project report", "NAD", columns, rows, List.of());
+        return new ReportTable("Project report", "NAD", columns, rows, List.of(), rowIds, rowKinds);
     }
 
     @Transactional(readOnly = true)

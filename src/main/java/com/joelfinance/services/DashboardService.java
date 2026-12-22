@@ -64,14 +64,16 @@ public class DashboardService {
         ForexSnapshot forex = forexService.snapshotFor(user, accountId);
         List<RecentItem> recentPersonal = new ArrayList<>();
         incomeTransactionRepository.findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), range.from(), range.to())
+                .stream().filter(tx -> tx.getStatus() != IncomeStatus.SKIPPED)
                 .forEach(tx -> recentPersonal.add(personalItem(tx)));
         expenseTransactionRepository.findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), range.from(), range.to())
+                .stream().filter(tx -> tx.getStatus() != ExpenseStatus.SKIPPED)
                 .forEach(tx -> recentPersonal.add(expenseItem(tx)));
         recentPersonal.sort(Comparator.comparing(RecentItem::date).reversed());
         List<RecentItem> recentForex = new ArrayList<>();
         if (forex.accountId() != null) {
             journalRepository.findByAccount_IdAndJournalDateBetweenOrderByJournalDateAsc(forex.accountId(), range.from(), range.to())
-                    .forEach(journal -> recentForex.add(new RecentItem(journal.getJournalDate(), "FOREX", "Trading day",
+                    .forEach(journal -> recentForex.add(new RecentItem(journal.getId(), "FOREX", journal.getJournalDate(), "FOREX", "Trading day",
                             journal.getNetResult(), journal.getTargetStatus().name(), forex.currency())));
         }
         recentForex.sort(Comparator.comparing(RecentItem::date).reversed());
@@ -117,10 +119,10 @@ public class DashboardService {
     }
 
     private RecentItem personalItem(IncomeTransaction tx) {
-        return new RecentItem(tx.getOccurrenceDate(), "PERSONAL", tx.getDescription(), tx.getAmount(), tx.getStatus().name(), tx.getCurrency());
+        return new RecentItem(tx.getId(), "INCOME", tx.getOccurrenceDate(), "PERSONAL", tx.getDescription(), tx.getAmount(), tx.getStatus().name(), tx.getCurrency());
     }
 
     private RecentItem expenseItem(ExpenseTransaction tx) {
-        return new RecentItem(tx.getOccurrenceDate(), "PERSONAL", tx.getDescription(), tx.getAmount().negate(), tx.getStatus().name(), tx.getCurrency());
+        return new RecentItem(tx.getId(), "EXPENSE", tx.getOccurrenceDate(), "PERSONAL", tx.getDescription(), tx.getAmount().negate(), tx.getStatus().name(), tx.getCurrency());
     }
 }

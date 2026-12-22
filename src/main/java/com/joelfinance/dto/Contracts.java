@@ -583,10 +583,10 @@ public final class Contracts {
     public record AlertItem(String severity, String title, String message) {
     }
 
-    public record UpcomingItem(LocalDate date, String kind, String description, BigDecimal amount, String status, String currency) {
+    public record UpcomingItem(UUID id, LocalDate date, String kind, String description, BigDecimal amount, String status, String currency) {
     }
 
-    public record RecentItem(LocalDate date, String section, String description, BigDecimal amount, String status, String currency) {
+    public record RecentItem(UUID id, String kind, LocalDate date, String section, String description, BigDecimal amount, String status, String currency) {
     }
 
     public record DashboardView(
@@ -608,6 +608,17 @@ public final class Contracts {
     public record NotificationView(UUID id, String title, String body, String type, boolean read, LocalDate noticeDate, String createdAt) {
     }
 
-    public record ReportTable(String title, String currency, List<String> columns, List<List<String>> rows, List<String> totals) {
+    public record ReportTable(
+            String title,
+            String currency,
+            List<String> columns,
+            List<List<String>> rows,
+            List<String> totals,
+            List<String> rowIds,
+            List<String> rowKinds
+    ) {
+        public ReportTable(String title, String currency, List<String> columns, List<List<String>> rows, List<String> totals) {
+            this(title, currency, columns, rows, totals, List.of(), List.of());
+        }
     }
 }

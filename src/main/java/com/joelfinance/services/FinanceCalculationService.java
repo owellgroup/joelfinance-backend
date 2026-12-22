@@ -197,12 +197,12 @@ public class FinanceCalculationService {
         List<UpcomingItem> upcomingIncome = incomeTransactionRepository
                 .findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), today, horizon).stream()
                 .filter(tx -> tx.getStatus() == IncomeStatus.EXPECTED || tx.getStatus() == IncomeStatus.DUE)
-                .map(tx -> new UpcomingItem(tx.getOccurrenceDate(), "INCOME", tx.getDescription(), tx.getAmount(), tx.getStatus().name(), tx.getCurrency()))
+                .map(tx -> new UpcomingItem(tx.getId(), tx.getOccurrenceDate(), "INCOME", tx.getDescription(), tx.getAmount(), tx.getStatus().name(), tx.getCurrency()))
                 .toList();
         List<UpcomingItem> upcomingExpenses = expenseTransactionRepository
                 .findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), today.minusDays(7), horizon).stream()
                 .filter(tx -> tx.getStatus() == ExpenseStatus.EXPECTED || tx.getStatus() == ExpenseStatus.DUE || tx.getStatus() == ExpenseStatus.OVERDUE)
-                .map(tx -> new UpcomingItem(tx.getOccurrenceDate(), "EXPENSE", tx.getDescription(), tx.getAmount(), tx.getStatus().name(), tx.getCurrency()))
+                .map(tx -> new UpcomingItem(tx.getId(), tx.getOccurrenceDate(), "EXPENSE", tx.getDescription(), tx.getAmount(), tx.getStatus().name(), tx.getCurrency()))
                 .toList();
         NamedAmount pocket = new NamedAmount("Pocket money", summary.pocketRemaining(), "#FF8A00");
         return new FinanceOverview(summary, months, breakdown, months, pocket, goals, upcomingIncome, upcomingExpenses);

@@ -518,6 +518,8 @@ public class TaskManagementService {
     public ReportTable report(UserEntity user, UUID projectId) {
         List<String> columns = List.of("Title", "Project", "Status", "Priority", "Start", "Due", "Progress", "Category");
         List<List<String>> rows = new ArrayList<>();
+        List<String> rowIds = new ArrayList<>();
+        List<String> rowKinds = new ArrayList<>();
         for (PmTask task : taskRepository.findByUser_IdOrderByDueDateAsc(user.getId())) {
             if (projectId != null && (task.getProject() == null || !projectId.equals(task.getProject().getId()))) {
                 continue;
@@ -532,8 +534,10 @@ public class TaskManagementService {
                     task.getProgressPercent() == null ? "0" : task.getProgressPercent().toPlainString(),
                     task.getCategory() == null ? "" : task.getCategory()
             ));
+            rowIds.add(task.getId().toString());
+            rowKinds.add("TASK");
         }
-        return new ReportTable("Task report", "NAD", columns, rows, List.of());
+        return new ReportTable("Task report", "NAD", columns, rows, List.of(), rowIds, rowKinds);
     }
 
     @Transactional
