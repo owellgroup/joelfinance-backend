@@ -1,5 +1,6 @@
 package com.joelfinance.services;
 
+import com.joelfinance.dto.Contracts.CashPosition;
 import com.joelfinance.dto.Contracts.IncomeBundle;
 import com.joelfinance.dto.Contracts.IncomeCreateRequest;
 import com.joelfinance.dto.Contracts.IncomeSourceView;
@@ -38,19 +39,22 @@ public class IncomeService {
     private final IncomeTransactionRepository transactionRepository;
     private final RecurrenceService recurrenceService;
     private final AuditService auditService;
+    private final FinanceCalculationService calculationService;
 
     public IncomeService(
             IncomeSourceRepository sourceRepository,
             IncomeScheduleRepository scheduleRepository,
             IncomeTransactionRepository transactionRepository,
             RecurrenceService recurrenceService,
-            AuditService auditService
+            AuditService auditService,
+            FinanceCalculationService calculationService
     ) {
         this.sourceRepository = sourceRepository;
         this.scheduleRepository = scheduleRepository;
         this.transactionRepository = transactionRepository;
         this.recurrenceService = recurrenceService;
         this.auditService = auditService;
+        this.calculationService = calculationService;
     }
 
     @Transactional
@@ -88,7 +92,8 @@ public class IncomeService {
                         tx.getAmount(), BigDecimal.ZERO, tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), null,
                         tx.getSource() == null ? null : tx.getSource().getId()))
                 .toList();
-        return new IncomeBundle(sources, transactions);
+        CashPosition position = calculationService.position(user, from, to);
+        return new IncomeBundle(sources, transactions, position);
     }
 
     @Transactional

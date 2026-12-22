@@ -1,5 +1,6 @@
 package com.joelfinance.services;
 
+import com.joelfinance.dto.Contracts.CashPosition;
 import com.joelfinance.dto.Contracts.CategoryRequest;
 import com.joelfinance.dto.Contracts.CategoryView;
 import com.joelfinance.dto.Contracts.ExpenseBundle;
@@ -48,6 +49,7 @@ public class ExpenseService {
     private final RecurrenceService recurrenceService;
     private final AuditService auditService;
     private final PmExpenseRepository projectExpenseRepository;
+    private final FinanceCalculationService calculationService;
 
     public ExpenseService(
             ExpenseRepository expenseRepository,
@@ -56,7 +58,8 @@ public class ExpenseService {
             ExpenseCategoryRepository categoryRepository,
             RecurrenceService recurrenceService,
             AuditService auditService,
-            PmExpenseRepository projectExpenseRepository
+            PmExpenseRepository projectExpenseRepository,
+            FinanceCalculationService calculationService
     ) {
         this.expenseRepository = expenseRepository;
         this.scheduleRepository = scheduleRepository;
@@ -65,6 +68,7 @@ public class ExpenseService {
         this.recurrenceService = recurrenceService;
         this.auditService = auditService;
         this.projectExpenseRepository = projectExpenseRepository;
+        this.calculationService = calculationService;
     }
 
     @Transactional(readOnly = true)
@@ -182,7 +186,8 @@ public class ExpenseService {
                 .filter(tx -> tx.getStatus() != ExpenseStatus.SKIPPED)
                 .map(this::row)
                 .toList();
-        return new ExpenseBundle(expenses, transactions, categories(user));
+        CashPosition position = calculationService.position(user, from, to);
+        return new ExpenseBundle(expenses, transactions, categories(user), position);
     }
 
     @Transactional

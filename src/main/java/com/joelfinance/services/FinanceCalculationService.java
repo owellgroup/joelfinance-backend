@@ -1,5 +1,6 @@
 package com.joelfinance.services;
 
+import com.joelfinance.dto.Contracts.CashPosition;
 import com.joelfinance.dto.Contracts.FinanceOverview;
 import com.joelfinance.dto.Contracts.GoalView;
 import com.joelfinance.dto.Contracts.LedgerPage;
@@ -77,6 +78,23 @@ public class FinanceCalculationService {
         this.financeProfileRepository = financeProfileRepository;
         this.summaryRepository = summaryRepository;
         this.savingsService = savingsService;
+    }
+
+    @Transactional(readOnly = true)
+    public CashPosition position(UserEntity user, LocalDate from, LocalDate to) {
+        FinanceProfile profile = financeProfileRepository.findByUser_Id(user.getId()).orElse(null);
+        String currency = profile == null ? "NAD" : profile.getCurrency();
+        BigDecimal income = incomeTransactionRepository
+                .findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), from, to).stream()
+                .filter(tx -> tx.getStatus() != IncomeStatus.SKIPPED)
+                .map(IncomeTransaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal expenses = expenseTransactionRepository
+                .findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), from, to).stream()
+                .filter(tx -> tx.getStatus() != ExpenseStatus.SKIPPED)
+                .map(ExpenseTransaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new CashPosition(Money.scale(income), Money.scale(expenses), Money.scale(income.subtract(expenses)), currency);
     }
 
     @Transactional

@@ -173,7 +173,13 @@ public final class Contracts {
     ) {
     }
 
-    public record IncomeBundle(List<IncomeSourceView> sources, List<LedgerRow> transactions) {
+    public record CashPosition(BigDecimal totalIncome, BigDecimal totalExpenses, BigDecimal remaining, String currency) {
+    }
+
+    public record IncomeBundle(List<IncomeSourceView> sources, List<LedgerRow> transactions, CashPosition position) {
+        public IncomeBundle(List<IncomeSourceView> sources, List<LedgerRow> transactions) {
+            this(sources, transactions, null);
+        }
     }
 
     public record TransactionUpdate(
@@ -240,7 +246,10 @@ public final class Contracts {
     ) {
     }
 
-    public record ExpenseBundle(List<ExpenseView> expenses, List<LedgerRow> transactions, List<CategoryView> categories) {
+    public record ExpenseBundle(List<ExpenseView> expenses, List<LedgerRow> transactions, List<CategoryView> categories, CashPosition position) {
+        public ExpenseBundle(List<ExpenseView> expenses, List<LedgerRow> transactions, List<CategoryView> categories) {
+            this(expenses, transactions, categories, null);
+        }
     }
 
     public record ExpenseUpdate(
