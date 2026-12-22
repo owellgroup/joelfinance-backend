@@ -10,4 +10,5 @@ import java.util.UUID;
 public interface ForexProjectionScenarioRepository extends JpaRepository<ForexProjectionScenario, UUID> {
     List<ForexProjectionScenario> findByAccount_IdOrderByCreatedAtDesc(UUID accountId);
     Optional<ForexProjectionScenario> findByIdAndAccount_User_Id(UUID id, UUID userId);
+    void deleteByAccount_Id(UUID accountId);
 }

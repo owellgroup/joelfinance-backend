@@ -11,4 +11,6 @@ public interface ForexTransactionRepository extends JpaRepository<ForexTransacti
     List<ForexTransaction> findByAccount_IdAndTxnDateBetweenOrderByTxnDateDesc(UUID accountId, LocalDate from, LocalDate to);
     List<ForexTransaction> findByJournal_Id(UUID journalId);
     void deleteByJournal_Id(UUID journalId);
+    List<ForexTransaction> findByAccount_Id(UUID accountId);
+    void deleteByAccount_Id(UUID accountId);
 }

@@ -215,16 +215,22 @@ public class FinanceCalculationService {
         boolean wantExpense = kind == null || kind.isBlank() || kind.equalsIgnoreCase("ALL") || kind.equalsIgnoreCase("EXPENSE");
         if (wantIncome) {
             for (IncomeTransaction tx : incomeTransactionRepository.findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), range.from(), range.to())) {
+                if (tx.getStatus() == IncomeStatus.SKIPPED) {
+                    continue;
+                }
                 rows.add(new LedgerRow(tx.getId(), "INCOME", tx.getOccurrenceDate(), tx.getDescription(), "Income",
-                        tx.getStatus() == IncomeStatus.SKIPPED ? BigDecimal.ZERO : tx.getAmount(), BigDecimal.ZERO,
-                        tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), null));
+                        tx.getAmount(), BigDecimal.ZERO, tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), null,
+                        tx.getSource() == null ? null : tx.getSource().getId()));
             }
         }
         if (wantExpense) {
             for (ExpenseTransaction tx : expenseTransactionRepository.findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), range.from(), range.to())) {
+                if (tx.getStatus() == ExpenseStatus.SKIPPED) {
+                    continue;
+                }
                 rows.add(new LedgerRow(tx.getId(), "EXPENSE", tx.getOccurrenceDate(), tx.getDescription(), tx.getCategory().getName(),
-                        BigDecimal.ZERO, tx.getStatus() == ExpenseStatus.SKIPPED ? BigDecimal.ZERO : tx.getAmount(),
-                        tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), tx.getCategory().getId()));
+                        BigDecimal.ZERO, tx.getAmount(), tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), tx.getCategory().getId(),
+                        tx.getExpense() == null ? null : tx.getExpense().getId()));
             }
         }
         String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
@@ -281,7 +287,7 @@ public class FinanceCalculationService {
 
     private LedgerRow copyBalance(LedgerRow row, BigDecimal balance) {
         return new LedgerRow(row.id(), row.kind(), row.date(), row.description(), row.category(),
-                Money.scale(row.income()), Money.scale(row.expense()), row.status(), balance, row.currency(), row.categoryId());
+                Money.scale(row.income()), Money.scale(row.expense()), row.status(), balance, row.currency(), row.categoryId(), row.parentId());
     }
 
     private void persist(UserEntity user, MonthlySummary summary) {

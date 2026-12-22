@@ -15,4 +15,5 @@ public interface ForexDailyJournalRepository extends JpaRepository<ForexDailyJou
     Optional<ForexDailyJournal> findByIdAndAccount_User_Id(UUID id, UUID userId);
     Optional<ForexDailyJournal> findFirstByAccount_IdAndJournalDateLessThanOrderByJournalDateDesc(UUID accountId, LocalDate date);
     boolean existsByAccount_IdAndJournalDate(UUID accountId, LocalDate date);
+    void deleteByAccount_Id(UUID accountId);
 }

@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface ForexTargetRepository extends JpaRepository<ForexTarget, UUID> {
     List<ForexTarget> findByAccount_IdOrderByEffectiveFromDesc(UUID accountId);
+    void deleteByAccount_Id(UUID accountId);
 }

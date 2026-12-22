@@ -8,4 +8,5 @@ public interface PmExpenseRepository extends JpaRepository<PmExpense, UUID> {
     List<PmExpense> findByProject_IdOrderByTransactionDateDesc(UUID projectId);
     Optional<PmExpense> findByIdAndProject_User_Id(UUID id, UUID userId);
     List<PmExpense> findByProject_User_Id(UUID userId);
+    List<PmExpense> findByFinanceExpenseId(UUID financeExpenseId);
 }

@@ -78,7 +78,7 @@ public class IncomeController {
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable UUID id) {
         incomeService.deleteSource(currentUser.require(), id);
-        return ApiResponse.ok("Income schedule stopped", null);
+        return ApiResponse.ok("Income deleted", null);
     }
 
     @PutMapping("/transactions/{id}")
@@ -94,6 +94,6 @@ public class IncomeController {
     @DeleteMapping("/transactions/{id}")
     public ApiResponse<Void> skip(@PathVariable UUID id) {
         incomeService.skip(currentUser.require(), id);
-        return ApiResponse.ok("Income occurrence removed", null);
+        return ApiResponse.ok("Income occurrence deleted", null);
     }
 }

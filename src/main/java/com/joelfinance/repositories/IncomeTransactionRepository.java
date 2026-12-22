@@ -20,6 +20,8 @@ public interface IncomeTransactionRepository extends JpaRepository<IncomeTransac
     List<IncomeTransaction> findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(UUID userId, LocalDate from, LocalDate to);
     List<IncomeTransaction> findBySchedule_IdAndOccurrenceDateGreaterThanEqualAndOverriddenFalseAndStatusIn(
             UUID scheduleId, LocalDate from, Collection<IncomeStatus> statuses);
+    List<IncomeTransaction> findBySource_Id(UUID sourceId);
+    void deleteBySource_Id(UUID sourceId);
 
     @Query("select sum(t.amount) from IncomeTransaction t where t.user.id = :userId and t.occurrenceDate < :date and t.status = com.joelfinance.enums.IncomeStatus.RECEIVED")
     BigDecimal sumReceivedBefore(@Param("userId") UUID userId, @Param("date") LocalDate date);

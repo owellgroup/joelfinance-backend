@@ -79,7 +79,8 @@ public final class Contracts {
             String status,
             BigDecimal balance,
             String currency,
-            UUID categoryId
+            UUID categoryId,
+            UUID parentId
     ) {
     }
 

@@ -20,10 +20,12 @@ import com.joelfinance.enums.Frequency;
 import com.joelfinance.enums.PaymentMethod;
 import com.joelfinance.enums.ScheduleStatus;
 import com.joelfinance.exceptions.ApiException;
+import com.joelfinance.entities.PmExpense;
 import com.joelfinance.repositories.ExpenseCategoryRepository;
 import com.joelfinance.repositories.ExpenseRepository;
 import com.joelfinance.repositories.ExpenseScheduleRepository;
 import com.joelfinance.repositories.ExpenseTransactionRepository;
+import com.joelfinance.repositories.PmExpenseRepository;
 import com.joelfinance.utilities.Money;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +47,7 @@ public class ExpenseService {
     private final ExpenseCategoryRepository categoryRepository;
     private final RecurrenceService recurrenceService;
     private final AuditService auditService;
+    private final PmExpenseRepository projectExpenseRepository;
 
     public ExpenseService(
             ExpenseRepository expenseRepository,
@@ -52,7 +55,8 @@ public class ExpenseService {
             ExpenseTransactionRepository transactionRepository,
             ExpenseCategoryRepository categoryRepository,
             RecurrenceService recurrenceService,
-            AuditService auditService
+            AuditService auditService,
+            PmExpenseRepository projectExpenseRepository
     ) {
         this.expenseRepository = expenseRepository;
         this.scheduleRepository = scheduleRepository;
@@ -60,6 +64,7 @@ public class ExpenseService {
         this.categoryRepository = categoryRepository;
         this.recurrenceService = recurrenceService;
         this.auditService = auditService;
+        this.projectExpenseRepository = projectExpenseRepository;
     }
 
     @Transactional(readOnly = true)
@@ -174,6 +179,7 @@ public class ExpenseService {
                 .toList();
         List<LedgerRow> transactions = transactionRepository
                 .findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), from, to).stream()
+                .filter(tx -> tx.getStatus() != ExpenseStatus.SKIPPED)
                 .map(this::row)
                 .toList();
         return new ExpenseBundle(expenses, transactions, categories(user));
@@ -218,12 +224,13 @@ public class ExpenseService {
     @Transactional
     public void deleteExpense(UserEntity user, UUID expenseId) {
         Expense expense = owned(user, expenseId);
-        for (ExpenseSchedule schedule : scheduleRepository.findByExpense_Id(expense.getId())) {
-            schedule.setStatus(ScheduleStatus.TERMINATED);
-            schedule.setEndDate(LocalDate.now());
+        for (PmExpense linked : projectExpenseRepository.findByFinanceExpenseId(expense.getId())) {
+            linked.setFinanceExpenseId(null);
         }
-        expense.setActive(false);
-        auditService.log(user, "DELETE", "EXPENSE", expense.getId(), expense.getName());
+        transactionRepository.deleteByExpense_Id(expense.getId());
+        scheduleRepository.deleteAll(scheduleRepository.findByExpense_Id(expense.getId()));
+        expenseRepository.delete(expense);
+        auditService.log(user, "DELETE", "EXPENSE", expenseId, expense.getName());
     }
 
     @Transactional
@@ -275,9 +282,18 @@ public class ExpenseService {
     public void skip(UserEntity user, UUID id) {
         ExpenseTransaction tx = transactionRepository.findByIdAndUser_Id(id, user.getId())
                 .orElseThrow(() -> ApiException.notFound("Expense transaction not found"));
-        tx.setStatus(ExpenseStatus.SKIPPED);
-        tx.setOverridden(true);
-        auditService.log(user, "SKIP", "EXPENSE_TRANSACTION", tx.getId(), tx.getDescription());
+        if (tx.getSchedule() == null) {
+            Expense expense = tx.getExpense();
+            transactionRepository.delete(tx);
+            if (expense != null && !expense.isRecurring()) {
+                scheduleRepository.deleteAll(scheduleRepository.findByExpense_Id(expense.getId()));
+                expenseRepository.delete(expense);
+            }
+        } else {
+            tx.setStatus(ExpenseStatus.SKIPPED);
+            tx.setOverridden(true);
+        }
+        auditService.log(user, "DELETE", "EXPENSE_TRANSACTION", tx.getId(), tx.getDescription());
     }
 
     private void applyFuture(ExpenseSchedule schedule, LocalDate from) {
@@ -352,7 +368,8 @@ public class ExpenseService {
 
     private LedgerRow row(ExpenseTransaction tx) {
         return new LedgerRow(tx.getId(), "EXPENSE", tx.getOccurrenceDate(), tx.getDescription(), tx.getCategory().getName(),
-                BigDecimal.ZERO, tx.getAmount(), tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), tx.getCategory().getId());
+                BigDecimal.ZERO, tx.getAmount(), tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), tx.getCategory().getId(),
+                tx.getExpense() == null ? null : tx.getExpense().getId());
     }
 
     private CategoryView categoryView(ExpenseCategory category) {

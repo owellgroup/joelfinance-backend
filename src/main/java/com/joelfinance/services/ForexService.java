@@ -31,8 +31,10 @@ import com.joelfinance.repositories.ForexAccountRepository;
 import com.joelfinance.repositories.ForexDailyJournalRepository;
 import com.joelfinance.repositories.ForexMilestoneRepository;
 import com.joelfinance.repositories.ForexProfitAllocationRepository;
+import com.joelfinance.repositories.ForexProjectionScenarioRepository;
 import com.joelfinance.repositories.ForexSettingsRepository;
 import com.joelfinance.repositories.ForexTargetRepository;
+import com.joelfinance.repositories.ForexTransactionRepository;
 import com.joelfinance.repositories.IncomeSourceRepository;
 import com.joelfinance.repositories.IncomeTransactionRepository;
 import com.joelfinance.utilities.Money;
@@ -68,6 +70,8 @@ public class ForexService {
     private final ForexMilestoneRepository milestoneRepository;
     private final ForexTargetRepository targetRepository;
     private final ForexProfitAllocationRepository allocationRepository;
+    private final ForexTransactionRepository transactionRepository;
+    private final ForexProjectionScenarioRepository scenarioRepository;
     private final IncomeSourceRepository incomeSourceRepository;
     private final IncomeTransactionRepository incomeTransactionRepository;
     private final ForexJournalService journalService;
@@ -81,6 +85,8 @@ public class ForexService {
             ForexMilestoneRepository milestoneRepository,
             ForexTargetRepository targetRepository,
             ForexProfitAllocationRepository allocationRepository,
+            ForexTransactionRepository transactionRepository,
+            ForexProjectionScenarioRepository scenarioRepository,
             IncomeSourceRepository incomeSourceRepository,
             IncomeTransactionRepository incomeTransactionRepository,
             ForexJournalService journalService,
@@ -93,6 +99,8 @@ public class ForexService {
         this.milestoneRepository = milestoneRepository;
         this.targetRepository = targetRepository;
         this.allocationRepository = allocationRepository;
+        this.transactionRepository = transactionRepository;
+        this.scenarioRepository = scenarioRepository;
         this.incomeSourceRepository = incomeSourceRepository;
         this.incomeTransactionRepository = incomeTransactionRepository;
         this.journalService = journalService;
@@ -240,6 +248,28 @@ public class ForexService {
         milestone.setTargetAmount(Money.scale(request.targetAmount()));
         journalService.rebuild(milestone.getAccount());
         return milestones(user, milestone.getAccount().getId()).stream().filter(item -> item.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Transactional
+    public void deleteAccount(UserEntity user, UUID id) {
+        ForexAccount account = owned(user, id);
+        transactionRepository.deleteByAccount_Id(account.getId());
+        journalRepository.deleteByAccount_Id(account.getId());
+        milestoneRepository.deleteByAccount_Id(account.getId());
+        targetRepository.deleteByAccount_Id(account.getId());
+        allocationRepository.deleteByAccount_Id(account.getId());
+        scenarioRepository.deleteByAccount_Id(account.getId());
+        settingsRepository.deleteByAccount_Id(account.getId());
+        accountRepository.delete(account);
+        auditService.log(user, "DELETE", "FOREX_ACCOUNT", id, account.getName());
+    }
+
+    @Transactional
+    public void deleteAllocation(UserEntity user, UUID id) {
+        ForexProfitAllocation allocation = allocationRepository.findByIdAndAccount_User_Id(id, user.getId())
+                .orElseThrow(() -> ApiException.notFound("Allocation not found"));
+        allocationRepository.delete(allocation);
+        auditService.log(user, "DELETE", "FOREX_ALLOCATION", id, allocation.getTotalProfit().toPlainString());
     }
 
     @Transactional

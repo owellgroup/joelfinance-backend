@@ -63,7 +63,7 @@ public class ExpenseController {
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable UUID id) {
         expenseService.deleteExpense(currentUser.require(), id);
-        return ApiResponse.ok("Expense stopped", null);
+        return ApiResponse.ok("Expense deleted", null);
     }
 
     @GetMapping("/categories")
@@ -114,6 +114,6 @@ public class ExpenseController {
     @DeleteMapping("/transactions/{id}")
     public ApiResponse<Void> skip(@PathVariable UUID id) {
         expenseService.skip(currentUser.require(), id);
-        return ApiResponse.ok("Expense occurrence removed", null);
+        return ApiResponse.ok("Expense occurrence deleted", null);
     }
 }

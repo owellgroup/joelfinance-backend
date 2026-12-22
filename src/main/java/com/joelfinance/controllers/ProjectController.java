@@ -107,6 +107,12 @@ public class ProjectController {
         return ApiResponse.ok(projects.addCategoryView(currentUser.require(), body.get("name")));
     }
 
+    @DeleteMapping("/api/projects/categories/{id}")
+    public ApiResponse<Void> deleteCategory(@PathVariable UUID id) {
+        projects.deleteCategory(currentUser.require(), id);
+        return ApiResponse.ok("Category deleted", null);
+    }
+
     @GetMapping("/api/projects/reports/export")
     public ResponseEntity<byte[]> export(@RequestParam(defaultValue = "csv") String format, @RequestParam(required = false) UUID projectId) {
         ReportTable table = projects.report(currentUser.require(), projectId);

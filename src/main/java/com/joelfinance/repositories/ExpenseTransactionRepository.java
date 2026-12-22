@@ -18,6 +18,7 @@ public interface ExpenseTransactionRepository extends JpaRepository<ExpenseTrans
     boolean existsBySchedule_IdAndOccurrenceDate(UUID scheduleId, LocalDate occurrenceDate);
     Optional<ExpenseTransaction> findByIdAndUser_Id(UUID id, UUID userId);
     List<ExpenseTransaction> findByExpense_IdAndUser_Id(UUID expenseId, UUID userId);
+    void deleteByExpense_Id(UUID expenseId);
     List<ExpenseTransaction> findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(UUID userId, LocalDate from, LocalDate to);
     List<ExpenseTransaction> findBySchedule_IdAndOccurrenceDateGreaterThanEqualAndOverriddenFalseAndStatusIn(
             UUID scheduleId, LocalDate from, Collection<ExpenseStatus> statuses);

@@ -125,6 +125,19 @@ public class ProjectManagementService {
     }
 
     @Transactional
+    public void deleteCategory(UserEntity user, UUID id) {
+        PmCategory category = categoryRepository.findByIdAndUser_Id(id, user.getId())
+                .orElseThrow(() -> ApiException.notFound("Category not found"));
+        if (category.isSystemCategory()) {
+            throw ApiException.badRequest("Built-in categories cannot be deleted");
+        }
+        if (projectRepository.countByCategory_Id(id) > 0) {
+            throw ApiException.conflict("Move projects off this category before deleting it");
+        }
+        categoryRepository.delete(category);
+    }
+
+    @Transactional
     public PmCategory addCategory(UserEntity user, String name) {
         String clean = name == null ? "" : name.trim();
         if (clean.isBlank()) {

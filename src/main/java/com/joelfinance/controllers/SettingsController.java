@@ -9,6 +9,7 @@ import com.joelfinance.security.CurrentUser;
 import com.joelfinance.services.NotificationService;
 import com.joelfinance.services.SettingsService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -66,5 +67,11 @@ public class SettingsController {
     public ApiResponse<Void> readAll() {
         notificationService.markAllRead(currentUser.require());
         return ApiResponse.ok("Notifications cleared", null);
+    }
+
+    @DeleteMapping("/api/notifications/{id}")
+    public ApiResponse<Void> deleteNotification(@PathVariable UUID id) {
+        notificationService.delete(currentUser.require(), id);
+        return ApiResponse.ok("Notification deleted", null);
     }
 }

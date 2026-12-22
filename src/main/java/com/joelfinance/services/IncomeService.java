@@ -83,8 +83,10 @@ public class IncomeService {
                 }).toList();
         List<LedgerRow> transactions = transactionRepository
                 .findByUser_IdAndOccurrenceDateBetweenOrderByOccurrenceDateAsc(user.getId(), from, to).stream()
+                .filter(tx -> tx.getStatus() != IncomeStatus.SKIPPED)
                 .map(tx -> new LedgerRow(tx.getId(), "INCOME", tx.getOccurrenceDate(), tx.getDescription(), "Income",
-                        tx.getAmount(), BigDecimal.ZERO, tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), null))
+                        tx.getAmount(), BigDecimal.ZERO, tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), null,
+                        tx.getSource() == null ? null : tx.getSource().getId()))
                 .toList();
         return new IncomeBundle(sources, transactions);
     }
@@ -131,12 +133,10 @@ public class IncomeService {
     public void deleteSource(UserEntity user, UUID sourceId) {
         IncomeSource source = sourceRepository.findByIdAndUser_Id(sourceId, user.getId())
                 .orElseThrow(() -> ApiException.notFound("Income source not found"));
-        for (IncomeSchedule schedule : scheduleRepository.findBySource_Id(source.getId())) {
-            schedule.setStatus(ScheduleStatus.TERMINATED);
-            schedule.setEndDate(LocalDate.now());
-        }
-        source.setActive(false);
-        auditService.log(user, "DELETE", "INCOME_SOURCE", source.getId(), source.getName());
+        transactionRepository.deleteBySource_Id(source.getId());
+        scheduleRepository.deleteAll(scheduleRepository.findBySource_Id(source.getId()));
+        sourceRepository.delete(source);
+        auditService.log(user, "DELETE", "INCOME_SOURCE", sourceId, source.getName());
     }
 
     @Transactional
@@ -182,9 +182,13 @@ public class IncomeService {
     public void skip(UserEntity user, UUID id) {
         IncomeTransaction tx = transactionRepository.findByIdAndUser_Id(id, user.getId())
                 .orElseThrow(() -> ApiException.notFound("Income transaction not found"));
-        tx.setStatus(IncomeStatus.SKIPPED);
-        tx.setOverridden(true);
-        auditService.log(user, "SKIP", "INCOME_TRANSACTION", tx.getId(), tx.getDescription());
+        if (tx.getSchedule() == null) {
+            transactionRepository.delete(tx);
+        } else {
+            tx.setStatus(IncomeStatus.SKIPPED);
+            tx.setOverridden(true);
+        }
+        auditService.log(user, "DELETE", "INCOME_TRANSACTION", tx.getId(), tx.getDescription());
     }
 
     private void applyFutureAmounts(IncomeSchedule schedule, LocalDate from, ChangeScope scope) {
@@ -271,6 +275,7 @@ public class IncomeService {
 
     private LedgerRow row(IncomeTransaction tx) {
         return new LedgerRow(tx.getId(), "INCOME", tx.getOccurrenceDate(), tx.getDescription(), "Income",
-                tx.getAmount(), BigDecimal.ZERO, tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), null);
+                tx.getAmount(), BigDecimal.ZERO, tx.getStatus().name(), BigDecimal.ZERO, tx.getCurrency(), null,
+                tx.getSource() == null ? null : tx.getSource().getId());
     }
 }

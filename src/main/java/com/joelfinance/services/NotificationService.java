@@ -59,6 +59,13 @@ public class NotificationService {
         repository.findTop50ByUser_IdOrderByCreatedAtDesc(user.getId()).forEach(item -> item.setReadFlag(true));
     }
 
+    @Transactional
+    public void delete(UserEntity user, UUID id) {
+        AppNotification notification = repository.findByIdAndUser_Id(id, user.getId())
+                .orElseThrow(() -> ApiException.notFound("Notification not found"));
+        repository.delete(notification);
+    }
+
     private NotificationView toView(AppNotification notification) {
         return new NotificationView(
                 notification.getId(),

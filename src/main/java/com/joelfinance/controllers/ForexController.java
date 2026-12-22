@@ -81,6 +81,12 @@ public class ForexController {
         return ApiResponse.ok("Forex account updated", forexService.update(currentUser.require(), id, request));
     }
 
+    @DeleteMapping("/accounts/{id}")
+    public ApiResponse<Void> deleteAccount(@PathVariable UUID id) {
+        forexService.deleteAccount(currentUser.require(), id);
+        return ApiResponse.ok("Forex account deleted", null);
+    }
+
     @PutMapping("/settings/{accountId}")
     public ApiResponse<ForexAccountView> settings(@PathVariable UUID accountId, @Valid @RequestBody ForexAccountRequest request) {
         return update(accountId, request);
@@ -181,6 +187,12 @@ public class ForexController {
     @PostMapping("/allocations")
     public ApiResponse<AllocationView> allocate(@Valid @RequestBody AllocationRequestForex request) {
         return ApiResponse.ok("Profit allocation confirmed", forexService.allocate(currentUser.require(), request));
+    }
+
+    @DeleteMapping("/allocations/{id}")
+    public ApiResponse<Void> deleteAllocation(@PathVariable UUID id) {
+        forexService.deleteAllocation(currentUser.require(), id);
+        return ApiResponse.ok("Allocation deleted", null);
     }
 
     @PostMapping("/projections/calculate")
